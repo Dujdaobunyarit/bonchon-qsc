@@ -109,6 +109,8 @@ The timeout defaults can be overridden for a controlled canary with `SITES_INSTA
 
 ## GitHub Pages + Supabase version (main)
 
+Live at https://dujdaobunyarit.github.io/bonchon-qsc/ (branch `gh-pages`).
+
 `site/` builds the dashboard as a static site for GitHub Pages; sign-in, saved
 data and the Excel/PowerPoint templates come from Supabase (project
 `bonchon-manager-game`, everything prefixed `qsc_`).
