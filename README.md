@@ -107,9 +107,28 @@ The timeout defaults can be overridden for a controlled canary with `SITES_INSTA
 - [vinext Documentation](https://github.com/cloudflare/vinext)
 - [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
 
+## GitHub Pages + Supabase version (main)
+
+`site/` builds the dashboard as a static site for GitHub Pages; sign-in, saved
+data and the Excel/PowerPoint templates come from Supabase (project
+`bonchon-manager-game`, everything prefixed `qsc_`).
+
+- `site/qsc-platform.supabase.ts` replaces `app/qsc-platform.ts` in this build
+  (same exports; `app/page.tsx` is shared by every version).
+- `supabase/schema.sql`: tables, functions, storage layout, and how to add or
+  reset users. `supabase/functions/qsc-files`: edge function that signs file
+  URLs for signed-in users (deployed with verify_jwt off; it checks the token).
+- The templates are company data: they are not in git. They live in the
+  private bucket `qsc-files/templates/`; an admin user can replace them with
+  `saveTemplate()` from `site/qsc-platform.supabase.ts`. Keep a local copy in
+  `public/` for the tests and the other builds.
+- Build: `bash scripts/build-site.sh` → `dist-site/`.
+  Publish: `bash scripts/deploy-pages.sh` (builds, then force-pushes
+  `dist-site/` to the `gh-pages` branch).
+
 ## Claude artifact version
 
-The same dashboard also runs as a Claude artifact (no server):
+The same dashboard also runs as a Claude artifact (data kept in Claude, separate from Supabase):
 https://claude.ai/artifact/5MTjHAVJjFYPfiBTsdwUtw (slug `233fe6ff-81c7-4ecb-80ee-b6b3d0e5c300`).
 
 - `app/qsc-platform.ts` holds everything that depends on where the site is hosted

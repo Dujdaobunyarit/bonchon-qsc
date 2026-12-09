@@ -9,6 +9,10 @@ export type { DatasetInfo, DatasetType };
 
 export const usesBuiltInLogin = false;
 
+// Access is controlled by who the artifact is shared with on claude.ai.
+export const checkSignedIn = async () => true;
+export const signIn = async (_user: string, _password: string) => "";
+export const signOut = async () => undefined;
 
 type Use = (name: string) => Promise<any>;
 

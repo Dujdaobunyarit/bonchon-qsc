@@ -1,13 +1,35 @@
-// Where the dashboard keeps uploaded files and how it hands exports to the
-// viewer. This file is the ChatGPT-hosted version (Next API routes + R2).
-// The Claude artifact build swaps it for artifact/qsc-platform.claude.ts,
-// which exports the same names.
+// Where the dashboard keeps uploaded files, how users sign in and how it hands
+// exports to the viewer. This file is the ChatGPT-hosted version (Next API
+// routes + R2). Other builds swap it for a file with the same exports:
+// site/qsc-platform.supabase.ts (GitHub Pages + Supabase) and
+// artifact/qsc-platform.claude.ts (Claude artifact).
 
 export type DatasetType = "report" | "om" | "comment" | "organization";
 export type DatasetInfo = { filename: string; updatedAt: string; size?: number };
 
 /** True when the page shows its own e-mail/password sign-in. */
 export const usesBuiltInLogin = true;
+
+/** Whether a saved sign-in is still valid. */
+export async function checkSignedIn(): Promise<boolean> {
+  const response = await fetch("/api/login", { cache: "no-store" });
+  return Boolean((await response.json()).signedIn);
+}
+
+/** Sign in. Resolves "" on success, otherwise the message to show. */
+export async function signIn(user: string, password: string): Promise<string> {
+  const response = await fetch("/api/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: user, password }),
+    }),
+    result = await response.json().catch(() => ({}));
+  return response.ok ? "" : result.message || "เข้าสู่ระบบไม่สำเร็จ";
+}
+
+export async function signOut(): Promise<void> {
+  await fetch("/api/login", { method: "DELETE" });
+}
 
 /** Read a file that ships with the site (the Excel and PowerPoint templates). */
 export async function loadSiteFile(name: string): Promise<ArrayBuffer> {

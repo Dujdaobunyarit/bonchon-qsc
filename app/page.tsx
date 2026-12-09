@@ -12,7 +12,7 @@ import { combineReports, reportKind, splitReportByKind } from "./qsc-combined.js
 import { dateKey, dateVal, inDateRange } from "./qsc-dates";
 import { monthlyScores, monthlyOmScores, monthlyCombinedScores, BASELINE_AS_OF } from "./qsc-monthly.js";
 import { auditExportBlocker, omAcLayout, qscReportFileName, usesExternalWorkbook } from "./qsc-report-export.js";
-import { listDatasets, loadDataset, loadSiteFile, saveDataset, saveFile, usesBuiltInLogin } from "./qsc-platform";
+import { checkSignedIn, listDatasets, loadDataset, loadSiteFile, saveDataset, saveFile, signIn, signOut, usesBuiltInLogin } from "./qsc-platform";
 type Row = Record<string, unknown>;
 type Audit = {
   storeId: string;
@@ -1580,34 +1580,33 @@ export default function Home() {
   useEffect(() => {
     // On Claude, access is controlled by who the page is shared with.
     if (!usesBuiltInLogin) return;
-    fetch("/api/login", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((result) => setAuth(result.signedIn ? "signedIn" : "signedOut"))
+    checkSignedIn()
+      .then((signedIn) => setAuth(signedIn ? "signedIn" : "signedOut"))
       .catch(() => setAuth("signedOut"));
+    // The platform fires this when a saved sign-in has expired.
+    const ended = () => setAuth("signedOut");
+    window.addEventListener("qsc-signed-out", ended);
+    return () => window.removeEventListener("qsc-signed-out", ended);
   }, []);
 
   const login = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    const form = new FormData(event.currentTarget),
-      response = await fetch("/api/login", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          email: form.get("email"),
-          password: form.get("password"),
-        }),
-      }),
-      result = await response.json();
-    if (!response.ok) {
-      setError(result.message || "เข้าสู่ระบบไม่สำเร็จ");
-      return;
+    const form = new FormData(event.currentTarget);
+    try {
+      const message = await signIn(String(form.get("email") || ""), String(form.get("password") || ""));
+      if (message) {
+        setError(message);
+        return;
+      }
+      setAuth("signedIn");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "เข้าสู่ระบบไม่สำเร็จ");
     }
-    setAuth("signedIn");
   };
 
   const logout = async () => {
-    await fetch("/api/login", { method: "DELETE" });
+    await signOut().catch(() => undefined);
     setAuth("signedOut");
   };
 
