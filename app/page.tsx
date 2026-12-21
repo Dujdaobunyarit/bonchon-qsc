@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import JSZip from "jszip";
 import { formatReportDates } from "./qsc-date-format.js";
+import { commentDetail } from "./qsc-insight.js";
 import { expandAcChartSlots } from "./qsc-ppt-layout.js";
 import { applyOrganizationToReport } from "./qsc-org-export.js";
 import { canonicalOm } from "./qsc-people.js";
@@ -237,42 +238,6 @@ function parseComments(wb: XLSX.WorkBook): CommentData {
       columns.push({ index, question, section: current });
   });
   return { headers, rows: m.slice(headerIndex + 1), dateColumn, columns };
-}
-function insight(cs: string[]) {
-  const t = cs.join(" ");
-  const g: [RegExp, string][] = [
-    [/P\.?U\.?D/i, "ส่วนใหญ่เกี่ยวกับการเขียนหรือควบคุม P.U.D. ไม่ถูกต้อง"],
-    [/หมดอายุ/i, "ส่วนใหญ่พบสินค้าหมดอายุหรือยืนยันวันหมดอายุไม่ได้"],
-    [
-      /ไม่สะอาด|คราบ|ฝุ่น|สกปรก/i,
-      "ส่วนใหญ่เกี่ยวข้องกับคราบสะสมและการทำความสะอาด",
-    ],
-    [/จับเวลา|นาที|เวลา/i, "ส่วนใหญ่พบการควบคุมเวลาไม่เป็นไปตามมาตรฐาน"],
-    [/ลูกค้า|Rider|ไหว้/i, "ส่วนใหญ่เกี่ยวข้องกับขั้นตอนบริการและการสื่อสาร"],
-    [/ชำรุด|เสีย|แตก/i, "ส่วนใหญ่พบอุปกรณ์ชำรุดหรือไม่พร้อมใช้งาน"],
-  ];
-  return (
-    g.sort(
-      (a, b) => (t.match(b[0]) || []).length - (t.match(a[0]) || []).length,
-    )[0]?.[1] || "ควรตรวจรายละเอียดรายสาขาเพิ่มเติม"
-  );
-}
-function commentDetail(cs: string[]) {
-  const cleaned = cs
-      .map((x) => x.replace(/\s+/g, " ").trim())
-      .filter(Boolean),
-    counts = new Map<string, { text: string; count: number }>();
-  cleaned.forEach((text) => {
-    const k = key(text), old = counts.get(k);
-    counts.set(k, { text: old?.text || text, count: (old?.count || 0) + 1 });
-  });
-  const examples = [...counts.values()]
-    .sort((a, b) => b.count - a.count || a.text.localeCompare(b.text))
-    .slice(0, 2)
-    .map((x) => `• ${x.text.slice(0, 150)}${x.text.length > 150 ? "…" : ""}${x.count > 1 ? ` (${x.count} ร้าน)` : ""}`);
-  return cleaned.length
-    ? [`สรุป: ${insight(cleaned)}`, ...examples].join("\n")
-    : "ไม่พบรายละเอียดในไฟล์ Comment";
 }
 function donutSvg(parts: { value: number; color: string }[], center: string) {
   const total = Math.max(
